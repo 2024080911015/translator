@@ -1,0 +1,33 @@
+# 视频翻译器核心依赖
+# 基础依赖
+requests>=2.31.0
+openai>=1.0.0  # DeepSeek API兼容OpenAI格式
+
+# 视频处理
+moviepy>=1.0.3,<2.0.0
+decorator<5
+
+# 音频处理
+pydub>=0.25.1
+
+# 语音识别
+speechrecognition>=3.10.0
+
+# 字幕处理
+pysrt>=1.1.2
+
+# 图像处理
+Pillow>=10.0.0
+
+# 配置管理
+python-dotenv>=1.0.0
+
+# 必需依赖（moviepy需要）
+numpy>=1.24.0
+
+# 可选：离线语音识别（较大，需要额外下载）
+# whisper-openai>=0.0.1
+# librosa>=0.10.1
+
+# 可选：性能优化
+# scipy>=1.11.0

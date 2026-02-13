@@ -1,0 +1,17 @@
+{
+  "deepseek_api_key": "sk-f8d24f9adf294cf3ad37018199a8630d",
+  "deepseek_base_url": "https://api.deepseek.com/v1",
+  "deepseek_model": "deepseek-chat",
+  "audio_sample_rate": 16000,
+  "audio_channels": 1,
+  "subtitle_font": "Arial",
+  "subtitle_font_size": 24,
+  "subtitle_color": "white",
+  "subtitle_bg_color": "black",
+  "subtitle_bg_opacity": 0.7,
+  "source_language": "auto",
+  "target_language": "zh",
+  "translation_timeout": 30,
+  "max_workers": 4,
+  "chunk_duration": 10
+}
