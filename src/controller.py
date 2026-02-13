@@ -108,51 +108,78 @@ class VideoTranslationController:
 
     def _recognize_audio_chunks(self, audio_chunks: List[str],
                                callback=None) -> List[str]:
-        """Recognize speech from audio chunks with timeout protection."""
+        """Recognize speech from audio chunks.
+        
+        Whisper 模型不是线程安全的，多线程并发调用会导致 tensor 冲突。
+        因此当使用 Whisper（离线模式）时采用顺序处理，
+        仅当使用在线 API 时才使用多线程。
+        """
         total_chunks = len(audio_chunks)
         if total_chunks == 0:
             return []
 
         recognized_texts = ["" for _ in range(total_chunks)]
-        recognize_timeout = max(30, int(self.config.chunk_duration) * 6)
+        language = self._get_speech_language()
+        use_whisper = (self.speech_recognizer.use_offline 
+                       and self.speech_recognizer.whisper_model is not None)
 
-        with ThreadPoolExecutor(max_workers=max(1, int(self.config.max_workers))) as executor:
-            future_to_index = {
-                executor.submit(
-                    self.speech_recognizer.recognize_from_file,
-                    chunk,
-                    self._get_speech_language(),
-                ): i
-                for i, chunk in enumerate(audio_chunks)
-            }
+        if use_whisper:
+            # Whisper 顺序处理（模型非线程安全）
+            for i, chunk in enumerate(audio_chunks):
+                self._ensure_not_stopped()
+                try:
+                    recognized_texts[i] = self.speech_recognizer.recognize_from_file(chunk, language)
+                except Exception as e:
+                    logger.error(f"语音识别失败: {e}")
+                    recognized_texts[i] = ""
 
-            completed = 0
-            try:
-                for future in as_completed(future_to_index, timeout=recognize_timeout * total_chunks):
-                    if not self.is_processing:
-                        break
+                progress = ((i + 1) / total_chunks) * 100
+                self._update_progress(
+                    "语音识别",
+                    progress,
+                    f"正在识别 ({i + 1}/{total_chunks})...",
+                    callback,
+                )
+        else:
+            # 在线 API 可以多线程
+            recognize_timeout = max(30, int(self.config.chunk_duration) * 6)
+            with ThreadPoolExecutor(max_workers=max(1, int(self.config.max_workers))) as executor:
+                future_to_index = {
+                    executor.submit(
+                        self.speech_recognizer.recognize_from_file,
+                        chunk,
+                        language,
+                    ): i
+                    for i, chunk in enumerate(audio_chunks)
+                }
 
-                    idx = future_to_index[future]
-                    try:
-                        recognized_texts[idx] = future.result()
-                    except Exception as e:
-                        logger.error(f"????????: {e}")
-                        recognized_texts[idx] = ""
+                completed = 0
+                try:
+                    for future in as_completed(future_to_index, timeout=recognize_timeout * total_chunks):
+                        if not self.is_processing:
+                            break
 
-                    completed += 1
-                    progress = (completed / total_chunks) * 100
-                    self._update_progress(
-                        "????",
-                        progress,
-                        f"?????? ({completed}/{total_chunks})...",
-                        callback,
-                    )
-            except FuturesTimeoutError:
-                logger.warning("??????????????????")
-            finally:
-                for future in future_to_index:
-                    if not future.done():
-                        future.cancel()
+                        idx = future_to_index[future]
+                        try:
+                            recognized_texts[idx] = future.result()
+                        except Exception as e:
+                            logger.error(f"语音识别失败: {e}")
+                            recognized_texts[idx] = ""
+
+                        completed += 1
+                        progress = (completed / total_chunks) * 100
+                        self._update_progress(
+                            "语音识别",
+                            progress,
+                            f"正在识别 ({completed}/{total_chunks})...",
+                            callback,
+                        )
+                except FuturesTimeoutError:
+                    logger.warning("语音识别超时，部分片段未完成")
+                finally:
+                    for future in future_to_index:
+                        if not future.done():
+                            future.cancel()
 
         return recognized_texts
 

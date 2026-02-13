@@ -53,13 +53,31 @@ class SpeechRecognizer:
     def _recognize_offline(self, audio_file: str, language: Optional[str] = None) -> str:
         """Use Whisper for offline recognition."""
         try:
+            import numpy as np
+            import whisper
+
+            # 检查音频文件是否有效且足够长
+            try:
+                audio = whisper.load_audio(audio_file)
+            except Exception as exc:
+                logger.warning("无法加载音频文件 %s: %s", audio_file, exc)
+                return ""
+
+            # 如果音频太短（< 0.5秒），补零到至少1秒
+            min_samples = 16000  # 1秒 @ 16kHz
+            if len(audio) < min_samples:
+                if len(audio) == 0:
+                    logger.debug("空音频片段，跳过: %s", audio_file)
+                    return ""
+                audio = np.pad(audio, (0, min_samples - len(audio)))
+
             # Whisper expects ISO-639-1 language code (e.g. zh, en), not zh-CN.
             whisper_lang = None
             if language:
                 whisper_lang = language.split("-")[0].lower()
 
             result = self.whisper_model.transcribe(
-                audio_file,
+                audio,
                 language=whisper_lang,
                 fp16=False,
             )
