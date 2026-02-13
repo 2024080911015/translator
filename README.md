@@ -139,26 +139,36 @@ python test.py
 ```
 如果看到"所有测试通过"，表示安装成功。
 
-### 步骤5：安装ImageMagick（字幕渲染）
+### 步骤5：关于FFmpeg（视频处理）
 
-为了正确显示字幕样式，需要安装ImageMagick：
+本项目使用FFmpeg进行视频处理和字幕嵌入，**不需要安装ImageMagick**：
 
-1. **下载ImageMagick**
-   - 访问 [ImageMagick官网下载页面](https://imagemagick.org/script/download.php)
-   - 选择Windows版本下载
+#### FFmpeg自动安装
+- 安装`moviepy`时会自动安装`imageio-ffmpeg`，它包含了FFmpeg二进制文件
+- 程序会自动查找和使用这些内置的FFmpeg版本
 
-2. **安装ImageMagick**
-   - 运行安装程序
-   - **重要**：在安装选项中勾选 **"Install legacy utilities (e.g. convert)"**
-   - 按照默认设置完成安装
+#### 可选：安装系统FFmpeg（推荐）
+如果希望使用系统FFmpeg以获得更好的兼容性：
 
-3. **验证安装**
-   - 打开新的命令提示符（需要重启终端）
-   - 输入：
+1. **下载FFmpeg**
+   - 访问 [FFmpeg官网下载页面](https://ffmpeg.org/download.html)
+   - 选择Windows版本，下载"Release builds"
+   - 或使用 [Gyan.dev FFmpeg builds](https://www.gyan.dev/ffmpeg/builds/)
+
+2. **安装FFmpeg**
+   - 解压下载的ZIP文件到目录，如 `C:\ffmpeg`
+   - 将 `C:\ffmpeg\bin` 添加到系统PATH环境变量
+   - 重启命令提示符，验证安装：
      ```bash
-     magick --version
+     ffmpeg -version
      ```
-   - 应该显示ImageMagick版本信息
+
+#### 验证FFmpeg
+程序会自动检测可用的FFmpeg。如果遇到问题，可以手动检查：
+```bash
+# 检查Python是否能找到FFmpeg
+python -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())"
+```
 
 ### 步骤6：运行程序
 
@@ -487,20 +497,34 @@ export TARGET_LANGUAGE="en"
 **解决方案**：
 1. 确保视频文件没有损坏
 2. 检查视频格式是否支持（尝试转换为MP4格式）
-3. 安装最新的视频编解码器
+3. 确保FFmpeg可用（见下文FFmpeg问题）
 4. 尝试使用更小的视频文件测试
 5. 检查是否有足够的磁盘空间
+
+#### 3. FFmpeg相关问题
+**症状**：视频处理时提示FFmpeg错误或找不到FFmpeg
+**解决方案**：
+1. **安装imageio-ffmpeg**：
+   ```bash
+   pip install imageio-ffmpeg
+   ```
+2. **或安装系统FFmpeg**：
+   - 下载FFmpeg并添加到PATH
+   - 重启程序
+3. **验证FFmpeg安装**：
+   ```bash
+   python -c "import imageio_ffmpeg; print('FFmpeg路径:', imageio_ffmpeg.get_ffmpeg_exe())"
+   ```
 
 #### 3. 字幕不显示
 **症状**：处理完成但播放时字幕不显示
 **解决方案**：
-1. 确认已安装ImageMagick并重启程序
-2. 检查字体是否已安装在系统中
-3. 尝试使用默认字体（Arial）
-4. 使用支持字幕的播放器（推荐VLC、PotPlayer）
-5. 对于SRT文件，确保播放器已加载字幕
+1. 确保使用支持字幕的播放器（推荐VLC、PotPlayer）
+2. 对于SRT文件，确保播放器已加载字幕
+3. 检查字幕文件是否生成在输出目录中
+4. 尝试不同的字幕样式设置
 
-#### 4. 内存不足
+#### 5. 内存不足
 **症状**：处理大视频时程序崩溃，提示内存不足
 **解决方案**：
 1. 关闭其他应用程序释放内存
@@ -509,7 +533,7 @@ export TARGET_LANGUAGE="en"
 3. 减小音频分块大小（修改`chunk_duration`为5秒）
 4. 减少并发工作线程数（修改`max_workers`为2）
 
-#### 5. 依赖安装失败
+#### 6. 依赖安装失败
 **症状**：`pip install`命令失败
 **解决方案**：
 1. 升级pip：
@@ -534,7 +558,7 @@ export TARGET_LANGUAGE="en"
    pip install numpy
    ```
 
-#### 6. 程序启动失败
+#### 7. 程序启动失败
 **症状**：双击`run.bat`后立即关闭
 **解决方案**：
 1. 手动打开命令提示符，导航到项目目录
@@ -851,6 +875,12 @@ SOFTWARE.
 
 ### 常见问题解答
 
+**Q: 需要安装ImageMagick吗？**
+A: **不需要**。本项目使用FFmpeg进行字幕嵌入，避免了对ImageMagick的依赖。
+
+**Q: 需要安装FFmpeg吗？**
+A: 安装`moviepy`时会自动安装`imageio-ffmpeg`，它包含了FFmpeg。如果需要更好的兼容性，可以安装系统FFmpeg。
+
 **Q: 需要付费吗？**
 A: 本软件免费开源，但使用DeepSeek API可能需要费用（新用户通常有免费额度）。
 
@@ -889,10 +919,9 @@ cd video_translator
 # 3. 安装依赖
 pip install -r requirements.txt
 
-# 4. 安装ImageMagick（字幕渲染）
-# 5. 获取DeepSeek API密钥
+# 4. 获取DeepSeek API密钥
 
-# 6. 运行程序
+# 5. 运行程序
 python -m src.main
 # 或双击run.bat
 ```
@@ -920,6 +949,8 @@ type "%USERPROFILE%\.video_translator\logs\*.log"
 - macOS/Linux: `~/.video_translator_config.json`
 
 ---
+
+**重要说明**：本项目使用FFmpeg进行视频处理，**不需要安装ImageMagick**。如果遇到视频处理问题，请参考"FFmpeg相关问题"的故障排除部分。
 
 **祝您使用愉快！如有问题，请参考本文档或提交Issue。**
 

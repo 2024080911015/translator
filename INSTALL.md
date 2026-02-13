@@ -66,14 +66,23 @@ pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 pip install requests openai moviepy pydub speechrecognition pysrt Pillow python-dotenv
 ```
 
-### 缺少ImageMagick（字幕渲染问题）
+### FFmpeg相关问题（视频处理）
 
-**问题**: 字幕无法正确显示
+**问题**: 视频处理失败或找不到FFmpeg
 
 **解决方案**:
-1. 下载并安装ImageMagick: https://imagemagick.org/script/download.php
-2. 安装时勾选"Install legacy utilities"
-3. 安装完成后重启程序
+1. **安装imageio-ffmpeg**：
+   ```bash
+   pip install imageio-ffmpeg
+   ```
+2. **或安装系统FFmpeg**：
+   - 下载FFmpeg: https://ffmpeg.org/download.html
+   - 添加到系统PATH环境变量
+   - 重启程序
+3. **验证FFmpeg安装**：
+   ```bash
+   python -c "import imageio_ffmpeg; print('FFmpeg路径:', imageio_ffmpeg.get_ffmpeg_exe())"
+   ```
 
 ### 内存不足
 
