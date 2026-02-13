@@ -620,28 +620,57 @@ python test.py
 2. 使用批处理模式分段处理
 3. 调整内存设置
 
-### 离线模式（实验性）
+### 离线语音识别（使用Whisper）
 
-项目支持离线语音识别（需要额外下载模型）：
+项目支持离线语音识别，使用OpenAI Whisper模型。**这是可选功能，但强烈推荐安装**，特别是对于国内用户（避免Google Speech API的翻墙问题）。
 
-1. 安装离线依赖：
-   ```bash
-   pip install whisper-openai librosa
-   ```
+#### 安装Whisper
 
-2. 下载Whisper模型：
-   ```python
-   import whisper
-   model = whisper.load_model("base")  # 自动下载模型
-   ```
+```bash
+# 安装Whisper（提供whisper模块）
+pip install openai-whisper
 
-3. 在配置中启用离线模式：
-   ```json
-   {
-     "use_offline_speech_recognition": true,
-     "offline_model_size": "base"
-   }
-   ```
+# 或使用GitHub安装（如果上述方法失败）
+pip install git+https://github.com/openai/whisper.git
+```
+
+#### 工作原理
+
+1. **自动检测**：程序启动时会尝试加载Whisper模型
+2. **优先离线**：如果Whisper可用，自动使用离线识别
+3. **智能回退**：如果Whisper不可用，自动回退到在线识别（Google Speech API）
+4. **无需配置**：默认启用离线模式，无需在配置文件中设置
+
+#### 模型说明
+
+首次运行时会自动下载`base`模型（约140MB）。如需修改模型大小，可编辑`src/speech_recognizer.py`第35行：
+
+```python
+# 修改模型名称：tiny, base, small, medium, large
+self.whisper_model = whisper.load_model("base")
+```
+
+| 模型 | 大小 | 内存需求 | 相对速度 | 适用场景 |
+|------|------|---------|---------|---------|
+| `tiny` | 39M | ~1GB | ⚡最快 | 快速预览、低配电脑 |
+| `base` | 74M | ~1GB | ✅推荐 | **默认设置**，平衡速度与质量 |
+| `small` | 244M | ~2GB | 中等 | 需要更好的识别效果 |
+| `medium` | 769M | ~5GB | 较慢 | 高质量识别 |
+| `large` | 1550M | ~10GB | 🐌最慢 | 最高精度，需要显卡 |
+
+#### 性能优化
+
+- **GPU加速**：如果检测到NVIDIA显卡，Whisper自动使用CUDA加速
+- **CPU模式**：无显卡也可运行，速度较慢
+- **线程安全**：Whisper模型不支持多线程，程序已自动处理为顺序识别
+- **短音频优化**：静音/极短片段自动跳过，避免错误
+
+#### 注意事项
+
+⚠️ **重要限制**：
+- ✅ **语音识别可离线**：安装Whisper后，语音识别完全不需要网络
+- ❌ **翻译仍需网络**：翻译功能依赖DeepSeek API，必须联网
+- 🌐 **混合模式**：可以离线识别语音 + 联网翻译文本
 
 ### 代理配置
 

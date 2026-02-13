@@ -5,6 +5,9 @@ import os
 import tempfile
 from typing import List, Optional
 
+# 修复 Anaconda + PyTorch 环境下 OpenMP 运行时冲突
+os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
+
 import speech_recognition as sr
 
 try:

@@ -7,6 +7,8 @@ echo ========================================
 echo.
 
 REM 检查Python
+REM 修复 Anaconda + PyTorch 环境下 OpenMP 运行时冲突
+set KMP_DUPLICATE_LIB_OK=TRUE
 python --version >nul 2>&1
 if errorlevel 1 (
     echo 错误: 未找到Python
